@@ -1,0 +1,38 @@
+# Core dependencies for Unsloth fine-tuning
+# Note: Install these in Google Colab using the notebook cells
+
+# Unsloth (installed via git in notebook)
+# unsloth @ git+https://github.com/unslothai/unsloth.git
+
+# PyTorch and related
+torch>=2.1.0
+torchvision>=0.16.0
+torchaudio>=2.1.0
+
+# HuggingFace ecosystem
+transformers>=4.36.0
+datasets>=2.14.0
+accelerate>=0.25.0
+peft>=0.7.0
+trl<0.9.0
+
+# Quantization and optimization
+bitsandbytes>=0.41.0
+xformers<0.0.27
+
+# Utilities
+huggingface-hub>=0.19.0
+tokenizers>=0.15.0
+sentencepiece>=0.1.99
+protobuf>=3.20.0
+
+# Data processing
+numpy>=1.24.0
+pandas>=2.0.0
+
+# Optional: for monitoring and logging
+wandb>=0.16.0
+tensorboard>=2.15.0
+
+# Optional: for exporting models
+gguf>=0.1.0

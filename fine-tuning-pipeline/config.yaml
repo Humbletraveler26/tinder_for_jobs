@@ -1,0 +1,104 @@
+# Fine-tuning Configuration for Llama 3.2 3B
+# Copy this file and modify parameters as needed
+
+model:
+  name: "meta-llama/Llama-3.2-3B"
+  max_seq_length: 2048
+  load_in_4bit: true
+  dtype: null  # Auto-detect (Float16 for T4/V100, BFloat16 for Ampere+)
+
+lora:
+  r: 16  # LoRA rank (8, 16, 32, 64)
+  alpha: 16  # LoRA alpha (usually same as r)
+  dropout: 0.0  # LoRA dropout (0 recommended for Unsloth)
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+  bias: "none"
+  use_gradient_checkpointing: "unsloth"
+  use_rslora: false
+
+training:
+  output_dir: "./outputs"
+  num_train_epochs: 3
+  # max_steps: 1000  # Alternative to num_train_epochs
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 4  # Effective batch = batch_size * accumulation
+  learning_rate: 0.0002  # 2e-4
+  weight_decay: 0.01
+  warmup_steps: 5
+  logging_steps: 10
+  save_strategy: "steps"
+  save_steps: 100
+  save_total_limit: 2
+  lr_scheduler_type: "linear"
+  optim: "adamw_8bit"
+  seed: 3407
+
+dataset:
+  text_field: "text"
+  packing: false  # Set to true for short sequences (5x faster)
+  num_proc: 2
+
+generation:
+  max_new_tokens: 256
+  temperature: 0.7
+  top_p: 0.9
+  top_k: 50
+  repetition_penalty: 1.1
+  do_sample: true
+
+paths:
+  dataset_dir: "/content/drive/MyDrive/fine_tuning_datasets"
+  datasets:
+    - "comparison_combined.jsonl"
+    - "diagnostic_cot_combined.jsonl"
+    - "factual_qa_combined.jsonl"
+    - "project_scoping_combined.jsonl"
+  output_model: "llama3_2_3b_finetuned"
+  drive_backup: "/content/drive/MyDrive/llama3_2_3b_finetuned"
+
+huggingface:
+  token: "YOUR_HUGGINGFACE_TOKEN_HERE"  # Replace with your HF token
+  push_to_hub: false
+  hub_model_name: "your-username/llama3.2-3b-finetuned"
+
+export:
+  gguf: false
+  gguf_quantization: "q4_k_m"  # q4_k_m, q5_k_m, q8_0
+  merged_16bit: true
+  merged_4bit: false
+
+# Preset configurations for different scenarios
+presets:
+  quick_test:
+    training:
+      num_train_epochs: 1
+      max_steps: 50
+      save_steps: 25
+
+  full_training:
+    training:
+      num_train_epochs: 5
+      learning_rate: 0.0001
+      warmup_steps: 100
+
+  low_memory:
+    model:
+      max_seq_length: 1024
+    training:
+      per_device_train_batch_size: 1
+      gradient_accumulation_steps: 8
+
+  high_quality:
+    lora:
+      r: 32
+      alpha: 32
+    training:
+      num_train_epochs: 5
+      learning_rate: 0.0001
