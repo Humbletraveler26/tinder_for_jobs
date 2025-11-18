@@ -1,5 +1,4 @@
-import vertexai
-from vertexai.generative_models import GenerativeModel, GenerationConfig
+from openai import OpenAI
 from app.config import settings
 from app.prompts import SYSTEM_PROMPT, create_human_prompt
 import logging
@@ -8,16 +7,16 @@ logger = logging.getLogger(__name__)
 
 
 class CVGenerator:
-    """CV generator using Google Vertex AI"""
+    """CV generator using OpenAI GPT-5.1"""
 
     def __init__(self):
-        """Initialize Vertex AI"""
-        vertexai.init(
-            project=settings.GCP_PROJECT_ID,
-            location=settings.GCP_REGION
-        )
-        self.model_name = settings.VERTEX_AI_MODEL
+        """Initialize OpenAI client"""
+        self.client = OpenAI(api_key=settings.OPENAI_API_KEY)
+        self.model_name = settings.OPENAI_MODEL
+        self.reasoning_effort = settings.REASONING_EFFORT
+        self.verbosity = settings.VERBOSITY
         logger.info(f"Initialized CVGenerator with model: {self.model_name}")
+        logger.info(f"Reasoning effort: {self.reasoning_effort}, Verbosity: {self.verbosity}")
 
     def generate_customized_cv(
         self,
@@ -25,7 +24,7 @@ class CVGenerator:
         job_description_text: str
     ) -> tuple[str, int]:
         """
-        Generate customized CV using Vertex AI
+        Generate customized CV using OpenAI GPT-5.1
 
         Args:
             base_cv_text: User's base CV text
@@ -38,40 +37,43 @@ class CVGenerator:
             Exception: If generation fails
         """
         try:
-            logger.info("Starting CV generation...")
-
-            # Initialize the model
-            model = GenerativeModel(self.model_name)
+            logger.info("Starting CV generation with GPT-5.1...")
 
             # Create the full prompt
             human_prompt = create_human_prompt(base_cv_text, job_description_text)
-            full_prompt = f"{SYSTEM_PROMPT}\n\n{human_prompt}"
 
-            # Configure generation parameters
-            generation_config = GenerationConfig(
-                temperature=0.7,  # Balanced creativity and consistency
-                top_p=0.9,
-                top_k=40,
-                max_output_tokens=2048,  # Enough for a full CV
-            )
+            # Build messages for chat completion
+            messages = [
+                {
+                    "role": "system",
+                    "content": SYSTEM_PROMPT
+                },
+                {
+                    "role": "user",
+                    "content": human_prompt
+                }
+            ]
 
-            # Generate response
-            logger.info("Calling Vertex AI...")
-            response = model.generate_content(
-                full_prompt,
-                generation_config=generation_config
+            # Call OpenAI GPT-5.1 with new response API
+            logger.info("Calling OpenAI GPT-5.1...")
+            response = self.client.responses.create(
+                model=self.model_name,
+                input=messages,
+                reasoning={
+                    "effort": self.reasoning_effort
+                },
+                text={
+                    "verbosity": self.verbosity
+                }
             )
 
             # Extract the generated text
-            customized_cv = response.text
+            customized_cv = response.output_text
 
-            # Get token usage (if available)
+            # Get token usage
             tokens_used = 0
-            try:
-                if hasattr(response, 'usage_metadata'):
-                    tokens_used = response.usage_metadata.total_token_count
-            except Exception as e:
-                logger.warning(f"Could not get token count: {str(e)}")
+            if hasattr(response, 'usage'):
+                tokens_used = response.usage.total_tokens
 
             logger.info(f"CV generation successful. Tokens used: {tokens_used}")
 

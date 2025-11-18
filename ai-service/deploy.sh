@@ -24,6 +24,11 @@ if [ -z "$PROJECT_ID" ]; then
     exit 1
 fi
 
+if [ -z "$OPENAI_API_KEY" ]; then
+    echo "Error: OPENAI_API_KEY environment variable is not set"
+    exit 1
+fi
+
 # Set the project
 echo -e "${BLUE}Setting GCP project to ${PROJECT_ID}...${NC}"
 gcloud config set project $PROJECT_ID
@@ -32,7 +37,6 @@ gcloud config set project $PROJECT_ID
 echo -e "${BLUE}Enabling required GCP APIs...${NC}"
 gcloud services enable run.googleapis.com
 gcloud services enable cloudbuild.googleapis.com
-gcloud services enable aiplatform.googleapis.com
 
 # Build the Docker image
 echo -e "${BLUE}Building Docker image...${NC}"
@@ -45,9 +49,10 @@ gcloud run deploy $SERVICE_NAME \
     --platform managed \
     --region $REGION \
     --no-allow-unauthenticated \
-    --set-env-vars GCP_PROJECT_ID="$PROJECT_ID" \
-    --set-env-vars GCP_REGION="$REGION" \
-    --set-env-vars VERTEX_AI_MODEL="gemini-1.5-flash" \
+    --set-env-vars OPENAI_API_KEY="$OPENAI_API_KEY" \
+    --set-env-vars OPENAI_MODEL="gpt-5.1" \
+    --set-env-vars REASONING_EFFORT="none" \
+    --set-env-vars VERBOSITY="medium" \
     --set-env-vars ENVIRONMENT="production" \
     --memory 2Gi \
     --cpu 2 \

@@ -1,16 +1,17 @@
 from pydantic_settings import BaseSettings
-from typing import Optional
+from typing import Optional, Literal
 
 
 class Settings(BaseSettings):
     """AI Service settings"""
 
-    # Google Cloud
-    GCP_PROJECT_ID: str
-    GCP_REGION: str = "us-central1"
+    # OpenAI
+    OPENAI_API_KEY: str
 
-    # Vertex AI
-    VERTEX_AI_MODEL: str = "gemini-1.5-flash"
+    # Model Configuration
+    OPENAI_MODEL: str = "gpt-5.1"
+    REASONING_EFFORT: Literal["none", "low", "medium", "high"] = "none"
+    VERBOSITY: Literal["low", "medium", "high"] = "medium"
 
     # Environment
     ENVIRONMENT: str = "development"

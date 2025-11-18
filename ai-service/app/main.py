@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
-    description="AI Microservice for CV customization using Google Vertex AI"
+    description="AI Microservice for CV customization using OpenAI GPT-5.1"
 )
 
 
@@ -22,7 +22,9 @@ def root():
     return {
         "message": "Tinder for Jobs - AI Service",
         "version": settings.APP_VERSION,
-        "model": settings.VERTEX_AI_MODEL,
+        "model": settings.OPENAI_MODEL,
+        "reasoning_effort": settings.REASONING_EFFORT,
+        "verbosity": settings.VERBOSITY,
         "docs": "/docs"
     }
 
@@ -42,7 +44,7 @@ async def generate_custom_cv(request: CVGenerationRequest):
     """
     Generate customized CV based on base CV and job description
 
-    This is the core endpoint that uses Vertex AI to customize CVs.
+    This is the core endpoint that uses OpenAI GPT-5.1 to customize CVs.
 
     Args:
         request: CV generation request with base_cv_text and job_description_text
@@ -99,8 +101,8 @@ def get_info():
     return {
         "service": "AI CV Generator",
         "version": settings.APP_VERSION,
-        "model": settings.VERTEX_AI_MODEL,
-        "project": settings.GCP_PROJECT_ID,
-        "region": settings.GCP_REGION,
+        "model": settings.OPENAI_MODEL,
+        "reasoning_effort": settings.REASONING_EFFORT,
+        "verbosity": settings.VERBOSITY,
         "environment": settings.ENVIRONMENT
     }

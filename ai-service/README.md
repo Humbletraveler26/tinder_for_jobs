@@ -1,10 +1,12 @@
 # AI Microservice - CV Customization
 
-Specialized microservice that uses Google Vertex AI (Gemini) to generate customized CVs based on job descriptions. This service is called by the main backend API.
+Specialized microservice that uses OpenAI GPT-5.1 to generate customized CVs based on job descriptions. This service is called by the main backend API.
 
 ## Features
 
-- **Vertex AI Integration**: Uses Google's Gemini model for CV generation
+- **OpenAI GPT-5.1 Integration**: Uses the latest GPT-5.1 model for CV generation
+- **Configurable Reasoning**: Control reasoning effort (none, low, medium, high)
+- **Verbosity Control**: Adjust output length (low, medium, high)
 - **Prompt Engineering**: Sophisticated prompts for ATS-optimized CVs
 - **Keyword Integration**: Natural integration of job-specific keywords
 - **No Fabrication**: Only reframes existing experiences
@@ -14,15 +16,30 @@ Specialized microservice that uses Google Vertex AI (Gemini) to generate customi
 
 - **Python 3.11**
 - **FastAPI** - Web framework
-- **Google Vertex AI** - LLM for CV generation
-- **Gemini 1.5 Flash** - Fast, efficient model
+- **OpenAI GPT-5.1** - Latest reasoning model
+- **Low-latency mode** - Default reasoning effort set to "none"
 
 ## How It Works
 
 1. **Receives Request**: Backend sends base CV text + job description
 2. **Prompt Construction**: Combines system prompt + user data
-3. **AI Generation**: Calls Vertex AI Gemini model
+3. **AI Generation**: Calls OpenAI GPT-5.1 with configurable parameters
 4. **Response**: Returns customized CV in markdown format
+
+## GPT-5.1 Features
+
+### Reasoning Effort
+The `reasoning.effort` parameter controls how much the model "thinks" before responding:
+- **none** (default): Fastest response, minimal reasoning overhead
+- **low**: Quick reasoning for simple tasks
+- **medium**: Balanced reasoning
+- **high**: Maximum reasoning for complex tasks
+
+### Verbosity Control
+The `text.verbosity` parameter controls output length:
+- **low**: Concise responses
+- **medium** (default): Balanced output
+- **high**: Detailed, thorough responses
 
 ## Core Logic
 
@@ -69,7 +86,7 @@ Generate customized CV
 {
   "customized_cv_markdown": "# John Doe\n\n## Summary\n...",
   "tokens_used": 1234,
-  "model_used": "gemini-1.5-flash"
+  "model_used": "gpt-5.1"
 }
 ```
 
@@ -81,6 +98,18 @@ Health check endpoint
 
 Service information and configuration
 
+**Response:**
+```json
+{
+  "service": "AI CV Generator",
+  "version": "1.0.0",
+  "model": "gpt-5.1",
+  "reasoning_effort": "none",
+  "verbosity": "medium",
+  "environment": "production"
+}
+```
+
 ## Project Structure
 
 ```
@@ -91,7 +120,7 @@ ai-service/
 │   ├── config.py         # Configuration
 │   ├── schemas.py        # Pydantic models
 │   ├── prompts.py        # Prompt templates
-│   └── cv_generator.py   # Vertex AI integration
+│   └── cv_generator.py   # OpenAI GPT-5.1 integration
 ├── Dockerfile
 ├── requirements.txt
 ├── deploy.sh
@@ -103,8 +132,7 @@ ai-service/
 ### Prerequisites
 
 - Python 3.11+
-- Google Cloud account with Vertex AI enabled
-- Service account with Vertex AI permissions
+- OpenAI API key
 
 ### Setup
 
@@ -113,19 +141,15 @@ ai-service/
 pip install -r requirements.txt
 ```
 
-2. Set up Google Cloud credentials:
+2. Set up OpenAI API key:
 ```bash
-# Option 1: Application Default Credentials
-gcloud auth application-default login
-
-# Option 2: Service Account Key
-export GOOGLE_APPLICATION_CREDENTIALS="/path/to/service-account-key.json"
+export OPENAI_API_KEY="your-openai-api-key-here"
 ```
 
 3. Configure environment:
 ```bash
 cp .env.example .env
-# Edit .env with your GCP project ID and region
+# Edit .env with your OpenAI API key
 ```
 
 4. Run the service:
@@ -153,9 +177,10 @@ docker build -t ai-service .
 ### Run:
 ```bash
 docker run -p 8080:8080 \
-  -e GCP_PROJECT_ID="your-project-id" \
-  -e GCP_REGION="us-central1" \
-  -v ~/.config/gcloud:/root/.config/gcloud \
+  -e OPENAI_API_KEY="your-api-key" \
+  -e OPENAI_MODEL="gpt-5.1" \
+  -e REASONING_EFFORT="none" \
+  -e VERBOSITY="medium" \
   ai-service
 ```
 
@@ -164,14 +189,7 @@ docker run -p 8080:8080 \
 ### Prerequisites
 
 - Google Cloud Project with billing enabled
-- Vertex AI API enabled
-- Proper IAM permissions
-
-### Enable Vertex AI
-
-```bash
-gcloud services enable aiplatform.googleapis.com
-```
+- OpenAI API key
 
 ### Deploy
 
@@ -179,6 +197,7 @@ gcloud services enable aiplatform.googleapis.com
 ```bash
 export GCP_PROJECT_ID="your-project-id"
 export GCP_REGION="us-central1"
+export OPENAI_API_KEY="your-openai-api-key"
 ```
 
 2. Run deployment script:
@@ -200,8 +219,10 @@ gcloud run deploy tinder-jobs-ai-service \
   --platform managed \
   --region us-central1 \
   --no-allow-unauthenticated \
-  --set-env-vars GCP_PROJECT_ID=$PROJECT_ID \
-  --set-env-vars GCP_REGION=us-central1 \
+  --set-env-vars OPENAI_API_KEY=$OPENAI_API_KEY \
+  --set-env-vars OPENAI_MODEL=gpt-5.1 \
+  --set-env-vars REASONING_EFFORT=none \
+  --set-env-vars VERBOSITY=medium \
   --memory 2Gi \
   --timeout 300
 ```
@@ -211,28 +232,36 @@ gcloud run deploy tinder-jobs-ai-service \
 - **Private Service**: Not publicly accessible (no-allow-unauthenticated)
 - **Service-to-Service Auth**: Backend uses service account to call this service
 - **No Data Storage**: Service is stateless, doesn't store CVs
+- **API Key**: OpenAI API key stored as environment variable
 
 ## Model Configuration
 
-### Current Model: Gemini 1.5 Flash
+### Current Model: GPT-5.1
 
-- Fast response times
-- Cost-effective
-- Good balance of quality and speed
+- Latest OpenAI reasoning model
+- Fast response times with `reasoning.effort: none`
+- Configurable reasoning and verbosity
+- Superior quality compared to GPT-4
 
 ### Generation Parameters
 
-- `temperature`: 0.7 (balanced creativity)
-- `top_p`: 0.9
-- `top_k`: 40
-- `max_output_tokens`: 2048
+- `reasoning.effort`: none (default) - Fast, low-latency
+- `text.verbosity`: medium (default) - Balanced output length
+- Can be adjusted via environment variables
 
-### Alternative Models
+### Alternative Settings
 
-Can be configured via `VERTEX_AI_MODEL` environment variable:
-- `gemini-1.5-flash` (default) - Fast, efficient
-- `gemini-1.5-pro` - Higher quality, slower
-- `gemini-1.0-pro` - Stable, proven
+**For faster responses:**
+```bash
+REASONING_EFFORT=none
+VERBOSITY=low
+```
+
+**For better quality:**
+```bash
+REASONING_EFFORT=medium
+VERBOSITY=high
+```
 
 ## Prompt Customization
 
@@ -246,7 +275,7 @@ To use a different prompt, modify `cv_generator.py`.
 
 ## Performance
 
-- **Average Response Time**: 3-8 seconds
+- **Average Response Time**: 1-3 seconds (with reasoning: none)
 - **Token Usage**: 500-1500 tokens per request
 - **Max Concurrent Requests**: 5 (configurable via max-instances)
 
@@ -269,16 +298,17 @@ gcloud logging read "jsonPayload.tokens_used>0" --limit 20
 
 The service handles:
 - Empty inputs (400 Bad Request)
-- Vertex AI failures (500 Internal Server Error)
+- OpenAI API failures (500 Internal Server Error)
 - Timeout issues (Cloud Run timeout: 300s)
+- Rate limiting (429 Too Many Requests)
 
 ## Cost Estimation
 
-Gemini 1.5 Flash pricing (as of 2024):
-- Input: ~$0.00001875 per 1K characters
-- Output: ~$0.000075 per 1K characters
+GPT-5.1 pricing (check OpenAI pricing page for current rates):
+- Generally more expensive than GPT-4 but produces higher quality
+- Cost depends on reasoning effort and verbosity settings
 
-Average cost per CV generation: ~$0.001-0.003
+Average cost per CV generation: ~$0.002-0.008 (varies with settings)
 
 ## Testing
 
@@ -299,7 +329,7 @@ curl -X POST http://localhost:8080/generate/custom-cv \
 {
   "customized_cv_markdown": "# John Doe\n\n## Summary\nSenior Software Engineer...",
   "tokens_used": 850,
-  "model_used": "gemini-1.5-flash"
+  "model_used": "gpt-5.1"
 }
 ```
 
@@ -307,41 +337,54 @@ curl -X POST http://localhost:8080/generate/custom-cv \
 
 | Variable | Description | Required | Default |
 |----------|-------------|----------|---------|
-| `GCP_PROJECT_ID` | Google Cloud project ID | Yes | - |
-| `GCP_REGION` | GCP region for Vertex AI | No | us-central1 |
-| `VERTEX_AI_MODEL` | Gemini model to use | No | gemini-1.5-flash |
+| `OPENAI_API_KEY` | OpenAI API key | Yes | - |
+| `OPENAI_MODEL` | Model to use | No | gpt-5.1 |
+| `REASONING_EFFORT` | Reasoning level | No | none |
+| `VERBOSITY` | Output verbosity | No | medium |
 | `ENVIRONMENT` | Environment (dev/prod) | No | development |
 
 ## Troubleshooting
 
-### "Permission denied" errors
+### "Invalid API key" errors
 
-Ensure the Cloud Run service account has Vertex AI User role:
+Ensure the OpenAI API key is correctly set:
 ```bash
-gcloud projects add-iam-policy-binding $PROJECT_ID \
-  --member="serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com" \
-  --role="roles/aiplatform.user"
+echo $OPENAI_API_KEY
 ```
 
 ### Timeout issues
 
-Increase Cloud Run timeout:
+Increase Cloud Run timeout or reduce reasoning effort:
 ```bash
 gcloud run services update tinder-jobs-ai-service --timeout 600
+# or
+REASONING_EFFORT=none
 ```
 
-### High token usage
+### High costs
 
-Reduce `max_output_tokens` in `cv_generator.py` generation config
+Reduce verbosity and reasoning effort:
+```bash
+REASONING_EFFORT=none
+VERBOSITY=low
+```
+
+## Migration from Vertex AI
+
+This service was previously using Google Vertex AI (Gemini). Key changes:
+
+1. **API Provider**: Google Vertex AI → OpenAI
+2. **Model**: Gemini 1.5 Flash → GPT-5.1
+3. **Configuration**: New reasoning and verbosity controls
+4. **Authentication**: GCP service account → OpenAI API key
 
 ## Future Enhancements
 
+- [ ] Support for GPT-5-mini and GPT-5-nano for cost optimization
+- [ ] A/B testing different reasoning levels
+- [ ] Caching for similar job descriptions
 - [ ] Support for multiple output formats
 - [ ] CV quality scoring
-- [ ] A/B testing different prompts
-- [ ] Caching for similar job descriptions
-- [ ] Support for multiple languages
-- [ ] Fine-tuned model for CV generation
 
 ## License
 
